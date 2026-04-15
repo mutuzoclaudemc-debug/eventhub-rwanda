@@ -457,35 +457,37 @@ function HeroMarquee() {
 }
 
 // ── HOME PAGE ─────────────────────────────────────────────────────
-function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(e => e.hot);
-  const upcoming = EVENTS.slice(0, 8);
+// ── HOME PAGE ─────────────────────────────────────────────────────
+function Home({ setPage, setSelectedEvent }) {
+  const [dateFilter, setDateFilter] = useState("all");
+  const [catFilter,  setCatFilter]  = useState("All");
+  const hotEvents = EVENTS.filter(e => e.hot);
+  const CATS = ["All","Conference","Sports","Music","Fashion","Culture","Food"];
+  const filterEvents = () => {
+    let evs = EVENTS;
+    if (catFilter !== "All") evs = evs.filter(e => e.cat === catFilter);
+    return evs.slice(0, 8);
+  };
+  const upcoming = filterEvents();
 
   return (
     <div className="page-body">
       {/* HERO */}
       <section style={{ minHeight:"100vh", display:"flex", flexDirection:"column", justifyContent:"center", position:"relative", overflow:"hidden", padding:"120px clamp(20px,5vw,60px) 80px" }}>
-        {/* BG grid */}
         <div style={{ position:"absolute", inset:0, backgroundImage:`linear-gradient(${C.border} 1px, transparent 1px), linear-gradient(90deg, ${C.border} 1px, transparent 1px)`, backgroundSize:"60px 60px", opacity:0.4, pointerEvents:"none" }} />
-        {/* BG glow */}
         <div style={{ position:"absolute", top:"20%", left:"60%", width:600, height:600, background:`radial-gradient(circle, ${C.greenDim} 0%, transparent 70%)`, pointerEvents:"none", borderRadius:"50%" }} />
         <div style={{ position:"absolute", top:"50%", left:"10%", width:400, height:400, background:`radial-gradient(circle, rgba(255,179,0,0.06) 0%, transparent 70%)`, pointerEvents:"none", borderRadius:"50%" }} />
-
         <div style={{ maxWidth:1400, margin:"0 auto", width:"100%", position:"relative", zIndex:1 }}>
-          {/* Live badge */}
           <div style={{ display:"inline-flex", alignItems:"center", gap:8, background:C.surface, border:`1px solid ${C.border2}`, borderRadius:100, padding:"6px 14px", marginBottom:28 }}>
             <div className="live-dot" />
             <span style={{ fontSize:12, fontWeight:600, color:C.muted }}>12 events happening this week in Kigali</span>
           </div>
-
           <h1 style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:"clamp(40px,7vw,90px)", lineHeight:1.02, letterSpacing:"-0.03em", marginBottom:28, maxWidth:900 }}>
             Rwanda's Home<br />for Live <span className="shimmer">Experiences.</span>
           </h1>
-
           <p style={{ fontSize:"clamp(15px,2vw,18px)", color:C.muted, maxWidth:560, lineHeight:1.7, marginBottom:40 }}>
             Discover, book, and experience the best events across Rwanda. From the BAL to jazz festivals, weddings to tech summits — all in one place.
           </p>
-
-          {/* Search bar */}
           <div style={{ display:"flex", gap:12, maxWidth:640, marginBottom:48, flexWrap:"wrap" }}>
             <div style={{ flex:1, position:"relative", minWidth:200 }}>
               <span style={{ position:"absolute", left:16, top:"50%", transform:"translateY(-50%)", color:C.muted, width:18, height:18 }}>{I.search}</span>
@@ -493,8 +495,6 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
             </div>
             <button className="btn btn-green" style={{ height:52, padding:"0 28px", fontSize:15 }} onClick={() => setPage("events")}>Find Events</button>
           </div>
-
-          {/* Quick cats */}
           <div className="scroll-x" style={{ display:"flex", gap:10, paddingBottom:4 }}>
             {["🎵 Music","🏀 Sports","💼 Business","🎭 Arts","🍷 Food & Wine","👗 Fashion","🎮 Gaming","💍 Wedding"].map(c => (
               <button key={c} className="btn btn-ghost btn-sm" style={{ whiteSpace:"nowrap", flexShrink:0, fontSize:13 }} onClick={() => setPage("events")}>{c}</button>
@@ -505,116 +505,131 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
 
       <HeroMarquee />
 
-      {/* FEATURED / HOT */}
-      <section style={{ padding:"80px clamp(20px,5vw,60px)" }}>
+      {/* ── LIVE STATS TICKER ── */}
+      <section style={{ padding:"32px clamp(20px,5vw,60px)", borderBottom:`1px solid ${C.border}` }}>
         <div style={{ maxWidth:1400, margin:"0 auto" }}>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:32, flexWrap:"wrap", gap:12 }}>
-            <div>
-              <div className="section-label">🔥 HOT RIGHT NOW</div>
-              <h2 className="section-title">Featured Events</h2>
-            </div>
-            <button className="btn btn-ghost btn-sm" onClick={() => setPage("events")}>View all events {I.chevron}</button>
-          </div>
-
-          {/* Featured grid — big card + 3 small */}
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(min(100%,300px),1fr))", gap:20 }}>
-            {hotEvents.map((ev, idx) => {
-              const sold = pct(ev.tickets, ev.cap);
-              return (
-                <div key={ev.id} className="card card-hover" style={{ overflow:"hidden", cursor:"pointer", gridColumn: idx === 0 ? "span min(2, 1)" : "span 1" }}
-                  onClick={() => { setSelectedEvent(ev); setPage("event-detail"); }}>
-                  {/* Gradient header */}
-                  <div style={{ height: idx===0 ? 200 : 140, background:`linear-gradient(135deg, ${ev.color}33, ${ev.color}11)`, display:"flex", alignItems:"center", justifyContent:"center", position:"relative", borderBottom:`1px solid ${C.border}` }}>
-                    <div style={{ fontSize: idx===0 ? 72 : 52 }}>{ev.image}</div>
-                    <div style={{ position:"absolute", top:12, left:12, display:"flex", gap:8 }}>
-                      <span className="badge" style={{ background:`${ev.color}22`, color:ev.color, border:`1px solid ${ev.color}44` }}>{ev.cat}</span>
-                      {ev.hot && <span className="badge badge-red">🔥 HOT</span>}
-                    </div>
-                    {sold > 80 && <div style={{ position:"absolute", top:12, right:12 }}><span className="badge badge-red">Almost sold out</span></div>}
-                  </div>
-                  <div style={{ padding:"20px" }}>
-                    <h3 style={{ fontFamily:"Syne,sans-serif", fontWeight:700, fontSize: idx===0 ? 20 : 16, marginBottom:8, lineHeight:1.3 }}>{ev.title}</h3>
-                    <div style={{ display:"flex", gap:10, color:C.muted, fontSize:13, marginBottom:14, flexWrap:"wrap" }}>
-                      <span style={{ display:"flex", alignItems:"center", gap:4 }}><span style={{ width:13, height:13 }}>{I.clock}</span>{ev.date}</span>
-                      <span style={{ display:"flex", alignItems:"center", gap:4 }}><span style={{ width:13, height:13 }}>{I.map}</span>{ev.venue}</span>
-                    </div>
-                    {/* Sold bar */}
-                    <div style={{ marginBottom:14 }}>
-                      <div style={{ height:3, background:C.surface3, borderRadius:2 }}>
-                        <div style={{ height:"100%", width:`${sold}%`, background: sold>80?C.red:C.green, borderRadius:2 }} />
-                      </div>
-                      <div style={{ fontSize:11, color:C.muted, marginTop:4 }}>{fmt(ev.cap - ev.tickets)} tickets remaining</div>
-                    </div>
-                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                      <div>
-                        <div style={{ fontSize:11, color:C.muted }}>From</div>
-                        <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:18, color: ev.price===0?C.green:C.text }}>{fmtRWF(ev.price)}</div>
-                      </div>
-                      <button className="btn btn-green btn-sm" onClick={e => { e.stopPropagation(); setSelectedEvent(ev); setPage("event-detail"); }}>Get Tickets</button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* STATS BAND */}
-      <section style={{ background:C.surface, borderTop:`1px solid ${C.border}`, borderBottom:`1px solid ${C.border}`, padding:"60px clamp(20px,5vw,60px)" }}>
-        <div style={{ maxWidth:1400, margin:"0 auto" }}>
-          <div className="stats-row" style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:32, textAlign:"center" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))", gap:0 }}>
             {[
-              { val:"500+",  label:"Events Hosted",    icon:"🎪" },
-              { val:"50K+",  label:"Happy Attendees",  icon:"🎉" },
-              { val:"120+",  label:"Venues Listed",    icon:"🏟️" },
-              { val:"RWF 2B+", label:"In Ticket Sales", icon:"💰" },
-            ].map(s => (
-              <div key={s.val} style={{ animation:"countUp 0.6s ease forwards" }}>
-                <div style={{ fontSize:36, marginBottom:8 }}>{s.icon}</div>
-                <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:"clamp(24px,3vw,40px)", color:C.green, letterSpacing:"-0.02em" }}>{s.val}</div>
-                <div style={{ color:C.muted, fontSize:14, marginTop:4 }}>{s.label}</div>
+              { val:"24,000+", label:"Tickets Sold",       icon:"🎟️" },
+              { val:"180+",    label:"Events Hosted",      icon:"🎪" },
+              { val:"48",      label:"Partner Organisers", icon:"🤝" },
+              { val:"12",      label:"Venues Listed",      icon:"🏟️" },
+              { val:"RWF 0",   label:"Booking Fees",       icon:"💚" },
+            ].map((s, i, arr) => (
+              <div key={s.label} style={{ textAlign:"center", padding:"16px 12px", borderRight: i < arr.length-1 ? `1px solid ${C.border}` : "none" }}>
+                <div style={{ fontSize:22, marginBottom:4 }}>{s.icon}</div>
+                <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:"clamp(18px,2vw,26px)", color:C.green, lineHeight:1 }}>{s.val}</div>
+                <div style={{ fontSize:11, color:C.muted, marginTop:4, fontWeight:600, textTransform:"uppercase", letterSpacing:0.8 }}>{s.label}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ALL UPCOMING */}
+      {/* ── FEATURED EVENTS ── */}
       <section style={{ padding:"80px clamp(20px,5vw,60px)" }}>
         <div style={{ maxWidth:1400, margin:"0 auto" }}>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:32, flexWrap:"wrap", gap:12 }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:24, flexWrap:"wrap", gap:12 }}>
+            <div>
+              <div className="section-label">🔥 FEATURED</div>
+              <h2 className="section-title">Hot Right Now</h2>
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={() => setPage("events")}>Browse all →</button>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,260px),1fr))", gap:20, marginBottom:60 }}>
+            {hotEvents.map(ev => {
+              const sold = pct(ev.tickets, ev.cap);
+              return (
+                <div key={ev.id} className="card card-hover" style={{ overflow:"hidden", cursor:"pointer" }}
+                  onClick={() => { setSelectedEvent(ev); setPage("event-detail"); }}>
+                  <div style={{ height:160, background:`linear-gradient(135deg,${ev.color}33,${C.surface2})`, display:"flex", alignItems:"center", justifyContent:"center", borderBottom:`1px solid ${C.border}`, position:"relative" }}>
+                    <div style={{ fontSize:72, opacity:0.7 }}>{ev.image}</div>
+                    <div style={{ position:"absolute", top:10, left:10, display:"flex", gap:6 }}>
+                      <span className="badge badge-red">🔥 Hot</span>
+                      <span className="badge" style={{ background:`${ev.color}33`, color:ev.color, border:`1px solid ${ev.color}55`, fontSize:10 }}>{ev.cat}</span>
+                    </div>
+                    {sold > 80 && <div style={{ position:"absolute", top:10, right:10 }}><span className="badge badge-red">Almost Full</span></div>}
+                  </div>
+                  <div style={{ padding:"16px 18px" }}>
+                    <h3 style={{ fontFamily:"Syne,sans-serif", fontWeight:700, fontSize:16, marginBottom:6, lineHeight:1.3 }}>{ev.title}</h3>
+                    <div style={{ color:C.muted, fontSize:12, marginBottom:4 }}>📅 {ev.date} · {ev.time}</div>
+                    <div style={{ color:C.muted, fontSize:12, marginBottom:12 }}>📍 {ev.venue}</div>
+                    <div style={{ height:3, background:C.surface3, borderRadius:2, marginBottom:10 }}>
+                      <div style={{ height:"100%", width:`${sold}%`, background:sold>80?C.red:C.green, borderRadius:2 }} />
+                    </div>
+                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                      <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:17, color:ev.price===0?C.green:C.text }}>{fmtRWF(ev.price)}</div>
+                      <button className="btn btn-green btn-sm" onClick={e=>{e.stopPropagation();setSelectedEvent(ev);setPage("event-detail");}}>Get Tickets</button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ── DATE FILTER + UPCOMING ── */}
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:20, flexWrap:"wrap", gap:12 }}>
             <div>
               <div className="section-label">📅 COMING UP</div>
               <h2 className="section-title">Upcoming Events</h2>
             </div>
-            <button className="btn btn-ghost btn-sm" onClick={() => setPage("events")}>Browse all</button>
+            <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+              {[["all","All"],["now","Happening Now"],["today","Today"],["weekend","This Weekend"]].map(([val,label]) => (
+                <button key={val} onClick={() => setDateFilter(val)}
+                  style={{ padding:"8px 16px", borderRadius:100, border:"1px solid", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"DM Sans,sans-serif", transition:"all 0.2s",
+                    borderColor: dateFilter===val ? C.green : C.border,
+                    background:  dateFilter===val ? C.green : "transparent",
+                    color:       dateFilter===val ? "#000" : C.muted }}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div style={{ display:"flex", flexDirection:"column", gap:1 }}>
+
+          {/* Category pills */}
+          <div className="scroll-x" style={{ display:"flex", gap:8, marginBottom:20, paddingBottom:4 }}>
+            {CATS.map(cat => (
+              <button key={cat} onClick={() => setCatFilter(cat)}
+                style={{ padding:"7px 16px", borderRadius:100, border:"1px solid", whiteSpace:"nowrap", flexShrink:0, fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"DM Sans,sans-serif", transition:"all 0.2s",
+                  borderColor: catFilter===cat ? C.blue : C.border,
+                  background:  catFilter===cat ? `${C.blue}22` : "transparent",
+                  color:       catFilter===cat ? C.blue : C.muted }}>
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {upcoming.map(ev => {
               const sold = pct(ev.tickets, ev.cap);
+              const dateParts = ev.date.split(" ");
               return (
-                <div key={ev.id} style={{ display:"flex", alignItems:"center", gap:20, padding:"20px 24px", background:C.surface, borderRadius:12, marginBottom:8, cursor:"pointer", border:`1px solid ${C.border}`, transition:"all 0.2s" }}
+                <div key={ev.id} style={{ display:"flex", alignItems:"center", gap:16, padding:"16px 20px", background:C.surface, borderRadius:14, cursor:"pointer", border:`1px solid ${C.border}`, transition:"all 0.2s" }}
                   onMouseEnter={e => e.currentTarget.style.borderColor=C.greenMid}
                   onMouseLeave={e => e.currentTarget.style.borderColor=C.border}
                   onClick={() => { setSelectedEvent(ev); setPage("event-detail"); }}>
-                  <div style={{ fontSize:36, flexShrink:0 }}>{ev.image}</div>
+                  {/* Date badge */}
+                  <div style={{ width:52, height:52, background:C.surface2, border:`1px solid ${C.border}`, borderRadius:12, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                    <div style={{ fontSize:9, color:C.muted, fontWeight:700, textTransform:"uppercase", letterSpacing:0.5 }}>{dateParts[1]||""}</div>
+                    <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:18, lineHeight:1, color:C.text }}>{dateParts[0]||""}</div>
+                  </div>
+                  <div style={{ fontSize:28, flexShrink:0 }}>{ev.image}</div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:4, flexWrap:"wrap" }}>
                       <span style={{ fontFamily:"Syne,sans-serif", fontWeight:700, fontSize:15 }}>{ev.title}</span>
-                      <span className="badge" style={{ background:`${ev.color}22`, color:ev.color, border:`1px solid ${ev.color}44` }}>{ev.cat}</span>
-                      {ev.hot && <span className="badge badge-red">🔥</span>}
+                      <span className="badge" style={{ background:`${ev.color}22`, color:ev.color, border:`1px solid ${ev.color}44`, fontSize:10 }}>{ev.cat}</span>
+                      {ev.hot && <span className="badge badge-red" style={{ fontSize:10 }}>🔥</span>}
                     </div>
-                    <div style={{ color:C.muted, fontSize:13, display:"flex", gap:16, flexWrap:"wrap" }}>
-                      <span>📅 {ev.date} · {ev.time}</span>
+                    <div style={{ color:C.muted, fontSize:12, display:"flex", gap:12, flexWrap:"wrap" }}>
+                      <span>⏰ {ev.time}</span>
                       <span>📍 {ev.venue}</span>
+                      <span style={{ color:sold>80?C.red:C.muted }}>{fmt(ev.cap-ev.tickets)} tickets left</span>
                     </div>
                   </div>
-                  <div style={{ textAlign:"right", flexShrink:0, minWidth:120 }}>
-                    <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:16, color:ev.price===0?C.green:C.text, marginBottom:4 }}>{fmtRWF(ev.price)}</div>
-                    <div style={{ fontSize:11, color: sold>80?C.red:C.muted }}>{fmt(ev.cap-ev.tickets)} left</div>
+                  <div style={{ textAlign:"right", flexShrink:0 }}>
+                    <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:17, color:ev.price===0?C.green:C.text }}>{fmtRWF(ev.price)}</div>
+                    <button className="btn btn-ghost btn-sm" style={{ marginTop:6, fontSize:11 }}>View →</button>
                   </div>
-                  <span style={{ color:C.muted, width:18, height:18, flexShrink:0 }} className="hide-mobile">{I.chevron}</span>
                 </div>
               );
             })}
@@ -622,8 +637,38 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
         </div>
       </section>
 
-      {/* HOW IT WORKS */}
+      {/* ── FEATURED ORGANISERS ── */}
       <section style={{ padding:"80px clamp(20px,5vw,60px)", background:C.surface, borderTop:`1px solid ${C.border}` }}>
+        <div style={{ maxWidth:1400, margin:"0 auto" }}>
+          <div style={{ textAlign:"center", marginBottom:40 }}>
+            <div className="section-label">🎪 TRUSTED ORGANISERS</div>
+            <h2 className="section-title">Rwanda's Top Event Organisers</h2>
+            <p style={{ color:C.muted, fontSize:14, marginTop:8 }}>Follow your favourites and never miss an event</p>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,220px),1fr))", gap:16 }}>
+            {[
+              { name:"Ireme Cloud Ltd.",  events:12, followers:"2.4K", cat:"Tech & Business",  emoji:"💻", color:C.blue },
+              { name:"Kigali Events Co.", events:28, followers:"8.1K", cat:"Music & Nightlife", emoji:"🎵", color:"#E040FB" },
+              { name:"Rwanda Sports Hub", events:9,  followers:"5.3K", cat:"Sports & Fitness",  emoji:"🏀", color:C.green },
+              { name:"Cultural Arts RW",  events:6,  followers:"1.8K", cat:"Arts & Culture",    emoji:"🎭", color:C.gold },
+            ].map(org => (
+              <div key={org.name} className="card card-hover" style={{ padding:"20px", cursor:"pointer", textAlign:"center" }}>
+                <div style={{ width:56, height:56, background:`${org.color}22`, border:`1px solid ${org.color}44`, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, margin:"0 auto 12px" }}>{org.emoji}</div>
+                <div style={{ fontFamily:"Syne,sans-serif", fontWeight:700, fontSize:14, marginBottom:4 }}>{org.name}</div>
+                <div style={{ fontSize:11, color:C.muted, marginBottom:10 }}>{org.cat}</div>
+                <div style={{ display:"flex", justifyContent:"center", gap:16, marginBottom:14 }}>
+                  <div><div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15, color:org.color }}>{org.events}</div><div style={{ fontSize:10, color:C.muted }}>Events</div></div>
+                  <div><div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15, color:org.color }}>{org.followers}</div><div style={{ fontSize:10, color:C.muted }}>Followers</div></div>
+                </div>
+                <button className="btn btn-ghost btn-sm btn-full" style={{ fontSize:11, borderColor:org.color, color:org.color }}>+ Follow</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section style={{ padding:"80px clamp(20px,5vw,60px)", borderTop:`1px solid ${C.border}` }}>
         <div style={{ maxWidth:1400, margin:"0 auto" }}>
           <div style={{ textAlign:"center", marginBottom:56 }}>
             <div className="section-label">HOW IT WORKS</div>
@@ -631,11 +676,11 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
           </div>
           <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))", gap:32 }}>
             {[
-              { n:"01", icon:"🔍", title:"Discover", desc:"Browse hundreds of events across Rwanda. Filter by category, date, price, or location." },
-              { n:"02", icon:"🎟️", title:"Book Instantly", desc:"Select your seats or tickets and pay securely via MTN MoMo, Airtel Money, or card." },
-              { n:"03", icon:"📱", title:"Get Your Ticket", desc:"Receive your QR code ticket instantly. Show it at the gate — no printing needed." },
-              { n:"04", icon:"🎉", title:"Enjoy the Experience", desc:"Check in seamlessly, enjoy the event, and come back for more." },
-            ].map((s,i) => (
+              { n:"01", icon:"🔍", title:"Discover",           desc:"Browse events across Rwanda. Filter by category, date, or location." },
+              { n:"02", icon:"🎟️", title:"Book Instantly",     desc:"Pick your ticket type and pay via MTN MoMo, Airtel Money, Visa, or cash." },
+              { n:"03", icon:"📱", title:"Get Your Ticket",    desc:"Your QR-coded ticket arrives instantly. Show it at the gate — no printing needed." },
+              { n:"04", icon:"🎉", title:"Enjoy the Experience",desc:"Scan in seamlessly, find your seat, and make memories." },
+            ].map(s => (
               <div key={s.n} style={{ textAlign:"center" }}>
                 <div style={{ fontFamily:"Syne,sans-serif", fontSize:72, fontWeight:800, color:C.border, lineHeight:1, marginBottom:-16 }}>{s.n}</div>
                 <div style={{ width:60, height:60, background:C.surface2, border:`1px solid ${C.border2}`, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 18px", fontSize:28 }}>{s.icon}</div>
@@ -648,7 +693,7 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
       </section>
 
       {/* FOR ORGANISERS */}
-      <section style={{ padding:"80px clamp(20px,5vw,60px)" }}>
+      <section style={{ padding:"80px clamp(20px,5vw,60px)", background:C.surface, borderTop:`1px solid ${C.border}` }}>
         <div style={{ maxWidth:1400, margin:"0 auto" }}>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:60, alignItems:"center" }}>
             <div>
@@ -657,10 +702,11 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
               <p style={{ color:C.muted, fontSize:15, lineHeight:1.7, marginBottom:36 }}>From creating your event page to analysing post-event data, EventHub gives organisers the tools of a Ticketmaster with the local knowledge of Rwanda.</p>
               <div style={{ display:"flex", flexDirection:"column", gap:16, marginBottom:36 }}>
                 {[
-                  { icon:"🎟️", title:"Smart Ticketing + MoMo", desc:"Multiple ticket tiers, promo codes, group discounts, and local payment support." },
-                  { icon:"📊", title:"Real-time Analytics Dashboard", desc:"Live sales data, attendee demographics, and revenue tracking." },
+                  { icon:"🎟️", title:"Smart Ticketing + MoMo",            desc:"Multiple ticket tiers, group discounts, and all local payment methods." },
+                  { icon:"📊", title:"Real-time Analytics Dashboard",      desc:"Live sales data, attendee demographics, and revenue tracking." },
                   { icon:"👥", title:"Attendee Management + QR Check-in", desc:"Digital guest lists, QR scan check-in, and live attendance tracking." },
-                  { icon:"🏟️", title:"Venue Marketplace", desc:"Access Rwanda's best venues with instant enquiry and booking." },
+                  { icon:"🤝", title:"Flexible Fee Negotiation",           desc:"Negotiate your platform fee directly with EventHub — no fixed limits." },
+                  { icon:"🏟️", title:"Venue Marketplace",                 desc:"Access Rwanda's best venues with instant enquiry and booking." },
                 ].map(f => (
                   <div key={f.title} style={{ display:"flex", gap:14, alignItems:"flex-start" }}>
                     <div style={{ width:40, height:40, background:C.greenDim, border:`1px solid ${C.greenMid}`, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, flexShrink:0 }}>{f.icon}</div>
@@ -671,9 +717,11 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
                   </div>
                 ))}
               </div>
-              <button className="btn btn-green btn-lg" onClick={() => setPage("dashboard")}>Start Organising — Free</button>
+              <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+                <button className="btn btn-green btn-lg" onClick={() => setPage("dashboard")}>Start Organising — Free</button>
+                <button className="btn btn-ghost btn-lg" onClick={() => setPage("venues")}>Browse Venues →</button>
+              </div>
             </div>
-            {/* Mock dashboard preview */}
             <div style={{ background:C.surface, border:`1px solid ${C.border}`, borderRadius:20, padding:28, position:"relative", overflow:"hidden" }}>
               <div style={{ position:"absolute", top:-40, right:-40, width:200, height:200, background:`radial-gradient(circle,${C.greenDim},transparent)`, borderRadius:"50%" }} />
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}>
@@ -681,9 +729,9 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
                 <span className="badge badge-green">● Live</span>
               </div>
               {[
-                { label:"Tickets Sold Today", val:"247", change:"+12%", color:C.green },
-                { label:"Revenue (This Month)", val:"RWF 8.4M", change:"+18%", color:C.gold },
-                { label:"Active Events", val:"3", change:"2 upcoming", color:C.blue },
+                { label:"Tickets Sold Today",   val:"247",      change:"+12%",      color:C.green },
+                { label:"Revenue (This Month)", val:"RWF 8.4M", change:"+18%",      color:C.gold },
+                { label:"Active Events",        val:"3",        change:"2 upcoming", color:C.blue },
               ].map(s => (
                 <div key={s.label} style={{ background:C.surface2, border:`1px solid ${C.border}`, borderRadius:12, padding:"16px 18px", marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
                   <div>
@@ -698,8 +746,90 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
         </div>
       </section>
 
+      {/* ── WHAT MAKES US DIFFERENT ── */}
+      <section style={{ padding:"80px clamp(20px,5vw,60px)" }}>
+        <div style={{ maxWidth:1400, margin:"0 auto" }}>
+          <div style={{ textAlign:"center", marginBottom:48 }}>
+            <div className="section-label">WHY EVENTHUB RWANDA</div>
+            <h2 className="section-title">Built different.<br />Built for Rwanda.</h2>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))", gap:20 }}>
+            {[
+              { icon:"🤝", title:"Negotiable Platform Fees",  desc:"Unlike fixed-rate platforms, EventHub lets organisers negotiate their fee directly. Big event? Better deal.", color:"#7C4DFF" },
+              { icon:"📱", title:"MoMo-First Payments",       desc:"MTN MoMo and Airtel Money are first-class citizens here — not an afterthought. Rwanda-native from day one.", color:C.momo },
+              { icon:"🎟️", title:"Beautiful Digital Tickets", desc:"QR-coded tickets with seat numbers, sections, and gate info — no printing, no hassle, no fakes.", color:C.green },
+              { icon:"🏟️", title:"Venue Marketplace",         desc:"Find, enquire, and book Rwanda's best venues all in one place — from conference halls to outdoor stages.", color:C.blue },
+              { icon:"📊", title:"Transparent Fee Tracking",  desc:"See exactly what EventHub earns and what you keep. No surprises, no hidden charges — full clarity.", color:C.gold },
+              { icon:"🛡️", title:"Secure & Local",            desc:"Built by Ireme Cloud Ltd. in Kigali. Your data stays in Rwanda. Support is real, not a chatbot.", color:C.red },
+            ].map(f => (
+              <div key={f.title} className="card" style={{ padding:"24px", borderTop:`2px solid ${f.color}` }}>
+                <div style={{ width:44, height:44, background:`${f.color}18`, border:`1px solid ${f.color}33`, borderRadius:12, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, marginBottom:14 }}>{f.icon}</div>
+                <div style={{ fontFamily:"Syne,sans-serif", fontWeight:700, fontSize:16, marginBottom:8 }}>{f.title}</div>
+                <div style={{ color:C.muted, fontSize:13, lineHeight:1.65 }}>{f.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── APP DOWNLOAD CTA ── */}
+      <section style={{ padding:"80px clamp(20px,5vw,60px)", background:`linear-gradient(135deg, ${C.surface} 0%, ${C.surface2} 100%)`, borderTop:`1px solid ${C.border}` }}>
+        <div style={{ maxWidth:1400, margin:"0 auto" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:48, alignItems:"center" }}>
+            <div>
+              <div className="section-label">📲 MOBILE APP</div>
+              <h2 className="section-title" style={{ marginBottom:16 }}>Your ticket to every event<br />in your pocket</h2>
+              <p style={{ color:C.muted, fontSize:15, lineHeight:1.7, marginBottom:32 }}>Browse events, buy tickets with MoMo, manage your bookings, and get your QR ticket — all from the EventHub Rwanda app. Coming soon.</p>
+              <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+                <button className="btn btn-ghost" style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 24px" }}>
+                  <span style={{ fontSize:22 }}>▶</span>
+                  <div style={{ textAlign:"left" }}>
+                    <div style={{ fontSize:10, color:C.muted, lineHeight:1 }}>Coming Soon</div>
+                    <div style={{ fontWeight:700, fontSize:14 }}>Google Play</div>
+                  </div>
+                </button>
+                <button className="btn btn-ghost" style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 24px" }}>
+                  <span style={{ fontSize:22 }}>🍎</span>
+                  <div style={{ textAlign:"left" }}>
+                    <div style={{ fontSize:10, color:C.muted, lineHeight:1 }}>Coming Soon</div>
+                    <div style={{ fontWeight:700, fontSize:14 }}>App Store</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+            {/* Phone mockup */}
+            <div style={{ display:"flex", justifyContent:"center" }}>
+              <div style={{ width:220, background:C.bg, border:`2px solid ${C.border2}`, borderRadius:36, padding:16, boxShadow:`0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px ${C.border}` }}>
+                <div style={{ background:C.surface, borderRadius:24, overflow:"hidden" }}>
+                  <div style={{ background:`linear-gradient(135deg,${C.green}22,${C.surface2})`, padding:"20px 16px 16px" }}>
+                    <div style={{ fontSize:10, color:C.green, fontWeight:700, letterSpacing:2, textTransform:"uppercase", marginBottom:4 }}>EventHub Rwanda</div>
+                    <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:16 }}>Good evening 👋</div>
+                    <div style={{ fontSize:12, color:C.muted }}>3 events near Kigali today</div>
+                  </div>
+                  {EVENTS.slice(0,3).map(ev => (
+                    <div key={ev.id} style={{ padding:"10px 14px", borderBottom:`1px solid ${C.border}`, display:"flex", gap:10, alignItems:"center" }}>
+                      <div style={{ fontSize:22 }}>{ev.image}</div>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ fontWeight:600, fontSize:11, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ev.title}</div>
+                        <div style={{ fontSize:10, color:C.muted }}>{ev.date}</div>
+                      </div>
+                      <div style={{ fontSize:10, fontWeight:700, color:C.green }}>{fmtRWF(ev.price)}</div>
+                    </div>
+                  ))}
+                  <div style={{ padding:"12px 14px", display:"flex", justifyContent:"space-around" }}>
+                    {["🏠","🔍","🎟️","👤"].map(ic => (
+                      <div key={ic} style={{ fontSize:18, opacity:0.5 }}>{ic}</div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* PAYMENT METHODS */}
-      <section style={{ padding:"60px clamp(20px,5vw,60px)", background:C.surface, borderTop:`1px solid ${C.border}` }}>
+      <section style={{ padding:"48px clamp(20px,5vw,60px)", background:C.surface, borderTop:`1px solid ${C.border}` }}>
         <div style={{ maxWidth:1400, margin:"0 auto", textAlign:"center" }}>
           <div style={{ color:C.muted, fontSize:13, fontWeight:600, letterSpacing:2, textTransform:"uppercase", marginBottom:24 }}>Accepted Payment Methods</div>
           <div style={{ display:"flex", gap:16, justifyContent:"center", flexWrap:"wrap" }}>
@@ -736,9 +866,9 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
               <div style={{ color:C.muted, fontSize:13 }}>contact@iremecloud.com<br />Kigali, Rwanda 🇷🇼</div>
             </div>
             {[
-              ["Discover", [["Browse Events","events"], ["Venues","venues"], ["Artists","events"], ["Cities","events"]]],
-              ["Organise", [["Create Event","dashboard"], ["Sell Tickets","dashboard"], ["Analytics","dashboard"], ["Venue Booking","venues"]]],
-              ["Company",  [["About Us","home"], ["Blog","home"], ["Careers","home"], ["Press","home"], ["Terms","home"], ["Privacy","home"]]],
+              ["Discover", [["Browse Events","events"],["Venues","venues"],["Artists","events"],["Cities","events"]]],
+              ["Organise", [["Create Event","dashboard"],["Sell Tickets","dashboard"],["Analytics","dashboard"],["Venue Booking","venues"]]],
+              ["Company",  [["About Us","home"],["Blog","home"],["Careers","home"],["Press","home"],["Terms","home"],["Privacy","home"]]],
             ].map(([title, items]) => (
               <div key={title}>
                 <div style={{ fontWeight:700, fontSize:13, color:C.text, marginBottom:16 }}>{title}</div>
@@ -762,6 +892,7 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
     </div>
   );
 }
+
 
 // ── EVENT DETAIL PAGE ─────────────────────────────────────────────
 function EventDetail({ event, setPage, setSelectedEvent }) {
