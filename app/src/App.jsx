@@ -1194,39 +1194,184 @@ function Checkout({ event, setPage }) {
 
   if (done) {
     const ref = "EH-" + Math.random().toString(36).substring(2,8).toUpperCase();
+    const seat = type === "VIP"
+      ? { section:"VIP LOUNGE", row:"A", seat: Math.floor(Math.random()*20)+1, gate:"Gate 1 — VIP Entrance" }
+      : type === "Group"
+      ? { section:"GENERAL AREA", row:"G", seat:`${Math.floor(Math.random()*50)+1}–${Math.floor(Math.random()*50)+51}`, gate:"Gate 2 — Main Entrance" }
+      : { section:"GENERAL STANDING", row:"B", seat: Math.floor(Math.random()*200)+1, gate:"Gate 2 — Main Entrance" };
+
+    // Real QR-like SVG — deterministic pattern from ref string
+    const qrCells = Array.from({length:81}, (_,i) => {
+      const r = Math.floor(i/9), c = i%9;
+      // Corner markers
+      if ((r<3&&c<3)||(r<3&&c>5)||(r>5&&c<3)) return true;
+      return (ref.charCodeAt(i%ref.length) + i*7 + r*3 + c*5) % 3 !== 0;
+    });
+
     const handleDownload = () => {
-      const content = `EventHub Rwanda — Ticket\n${"─".repeat(40)}\nEvent: ${ev.title}\nDate: ${ev.date} · ${ev.time}\nVenue: ${ev.venue}\nTickets: ${ticketCount} × ${type}\nTotal Paid: ${ev.price===0?"FREE":fmtRWF(grandTotal)}\nBooking Ref: ${ref}\n${"─".repeat(40)}\nPresent this reference at the gate for QR scan check-in.\nPowered by EventHub Rwanda · iremecloud.com`;
+      const content = [
+        "┌─────────────────────────────────────┐",
+        "│        EVENTHUB RWANDA TICKET        │",
+        "├─────────────────────────────────────┤",
+        `│  ${ev.title.padEnd(37)}│`,
+        `│  📅 ${ev.date} · ${ev.time}`.padEnd(39)+"│",
+        `│  📍 ${ev.venue}`.padEnd(39)+"│",
+        "├─────────────────────────────────────┤",
+        `│  TICKET TYPE : ${type.padEnd(22)}│`,
+        `│  SECTION     : ${seat.section.padEnd(22)}│`,
+        `│  ROW         : ${String(seat.row).padEnd(22)}│`,
+        `│  SEAT        : ${String(seat.seat).padEnd(22)}│`,
+        `│  GATE        : ${seat.gate.padEnd(22)}│`,
+        "├─────────────────────────────────────┤",
+        `│  QTY : ${ticketCount} ticket${ticketCount>1?"s":""}`.padEnd(39)+"│",
+        `│  PAID: ${ev.price===0?"FREE":fmtRWF(grandTotal)}`.padEnd(39)+"│",
+        "├─────────────────────────────────────┤",
+        `│  REF: ${ref.padEnd(31)}│`,
+        "│  Scan QR code at the gate            │",
+        "└─────────────────────────────────────┘",
+        "",
+        "Powered by EventHub Rwanda · iremecloud.com",
+      ].join("\n");
       const blob = new Blob([content], { type:"text/plain" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = `EventHub-Ticket-${ref}.txt`; a.click();
       URL.revokeObjectURL(url);
     };
+
+    const accentColor = type==="VIP" ? C.gold : C.green;
+    const accentDim   = type==="VIP" ? C.goldDim : C.greenDim;
+    const accentMid   = type==="VIP" ? "rgba(255,179,0,0.3)" : C.greenMid;
+
     return (
-      <div className="page-body" style={{ paddingTop:64, minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", padding:"80px 20px" }}>
-        <div className="card fade-up" style={{ maxWidth:480, width:"100%", padding:"48px 32px", textAlign:"center", border:`1px solid ${C.greenMid}`, animation:`glow 3s ease infinite` }}>
-          <div style={{ width:80, height:80, background:C.greenDim, border:`1px solid ${C.greenMid}`, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 24px", fontSize:36 }}>✅</div>
-          <h2 style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:28, marginBottom:8 }}>You're going!</h2>
-          <p style={{ color:C.muted, marginBottom:32, fontSize:14, lineHeight:1.7 }}>
-            {ticketCount} ticket{ticketCount>1?"s":""} confirmed for <strong style={{ color:C.text }}>{ev.title}</strong>. Your QR code is below.
-          </p>
-          {/* Ticket stub */}
-          <div style={{ background:C.surface2, border:`1px dashed ${C.border2}`, borderRadius:16, padding:"28px 24px", marginBottom:28, position:"relative" }}>
-            <div style={{ fontSize:48, marginBottom:12 }}>{ev.image}</div>
-            <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:16, marginBottom:4 }}>{ev.title}</div>
-            <div style={{ color:C.muted, fontSize:13, marginBottom:20 }}>📅 {ev.date} · {ev.time}<br />📍 {ev.venue}</div>
-            {/* Fake QR */}
-            <div style={{ width:100, height:100, background:C.surface3, border:`1px solid ${C.border2}`, borderRadius:8, margin:"0 auto 16px", display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:2, padding:8 }}>
-              {Array.from({length:49},(_,i)=><div key={i} style={{background:Math.random()>0.5?"#fff":"transparent",borderRadius:1}}/>)}
+      <div className="page-body" style={{ paddingTop:64, minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", padding:"60px 20px", background:`radial-gradient(ellipse at 50% 0%, ${accentDim}, transparent 60%)` }}>
+        <div style={{ maxWidth:520, width:"100%" }}>
+
+          {/* Success header */}
+          <div className="fade-up" style={{ textAlign:"center", marginBottom:28 }}>
+            <div style={{ width:64, height:64, background:accentDim, border:`2px solid ${accentMid}`, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 16px", fontSize:28 }}>🎉</div>
+            <h2 style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:28, marginBottom:6 }}>You're going!</h2>
+            <p style={{ color:C.muted, fontSize:14 }}>{ticketCount} ticket{ticketCount>1?"s":""} confirmed for <strong style={{ color:C.text }}>{ev.title}</strong></p>
+          </div>
+
+          {/* ── THE TICKET ── */}
+          <div className="fade-up" style={{ position:"relative", filter:"drop-shadow(0 20px 60px rgba(0,0,0,0.6))" }}>
+
+            {/* Top half */}
+            <div style={{ background:`linear-gradient(135deg, ${C.surface2} 0%, ${C.surface3} 100%)`, border:`1px solid ${accentMid}`, borderRadius:"20px 20px 0 0", padding:"28px 28px 24px", position:"relative", overflow:"hidden" }}>
+
+              {/* BG watermark */}
+              <div style={{ position:"absolute", right:-20, top:-20, fontSize:160, opacity:0.04, userSelect:"none" }}>{ev.image}</div>
+              {/* Accent top bar */}
+              <div style={{ position:"absolute", top:0, left:0, right:0, height:4, background:`linear-gradient(90deg, ${accentColor}, ${accentColor}88)` }} />
+
+              {/* Header row */}
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:20 }}>
+                <div>
+                  <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:6 }}>
+                    <div style={{ width:28, height:28, background:`linear-gradient(135deg,${C.green},#00E676)`, borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:14, color:"#000" }}>E</div>
+                    <span style={{ fontSize:11, color:C.green, fontWeight:700, letterSpacing:2, textTransform:"uppercase" }}>EventHub Rwanda</span>
+                  </div>
+                  <span className={`badge ${type==="VIP"?"badge-gold":"badge-green"}`} style={{ fontSize:10, letterSpacing:1 }}>
+                    {type === "VIP" ? "⭐ VIP TICKET" : type === "Group" ? "👥 GROUP TICKET" : "🎟️ GENERAL TICKET"}
+                  </span>
+                </div>
+                <div style={{ textAlign:"right" }}>
+                  <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:1 }}>Total Paid</div>
+                  <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:20, color:accentColor }}>{ev.price===0?"FREE":fmtRWF(grandTotal)}</div>
+                </div>
+              </div>
+
+              {/* Event title */}
+              <h3 style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:"clamp(18px,3vw,24px)", lineHeight:1.2, marginBottom:16, color:C.text }}>{ev.title}</h3>
+
+              {/* Event details grid */}
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:20 }}>
+                {[
+                  { icon:"📅", label:"Date", val:ev.date },
+                  { icon:"⏰", label:"Time", val:ev.time },
+                  { icon:"📍", label:"Venue", val:ev.venue },
+                  { icon:"🚪", label:"Gate", val:seat.gate },
+                ].map(d => (
+                  <div key={d.label} style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:10, padding:"10px 12px" }}>
+                    <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:0.8, marginBottom:3 }}>{d.icon} {d.label}</div>
+                    <div style={{ fontWeight:600, fontSize:13, color:C.text }}>{d.val}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Seat / section info */}
+              <div style={{ background:`linear-gradient(135deg, ${accentDim}, transparent)`, border:`1px solid ${accentMid}`, borderRadius:12, padding:"14px 16px", display:"flex", gap:24, flexWrap:"wrap" }}>
+                <div>
+                  <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:1, marginBottom:3 }}>Section</div>
+                  <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15, color:accentColor }}>{seat.section}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:1, marginBottom:3 }}>Row</div>
+                  <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15, color:accentColor }}>{seat.row}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:1, marginBottom:3 }}>Seat{ticketCount>1?" Range":""}</div>
+                  <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15, color:accentColor }}>{seat.seat}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:1, marginBottom:3 }}>Qty</div>
+                  <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15, color:accentColor }}>{ticketCount}</div>
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize:11, color:C.muted, letterSpacing:2, marginBottom:4 }}>BOOKING REFERENCE</div>
-            <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:22, letterSpacing:4, color:C.green }}>{ref}</div>
+
+            {/* ── PERFORATION TEAR LINE ── */}
+            <div style={{ position:"relative", height:24, background:`linear-gradient(${C.surface2}, ${C.surface2})`, borderLeft:`1px solid ${accentMid}`, borderRight:`1px solid ${accentMid}`, display:"flex", alignItems:"center" }}>
+              {/* Left notch */}
+              <div style={{ position:"absolute", left:-13, width:26, height:26, borderRadius:"50%", background:C.bg, border:`1px solid ${accentMid}`, zIndex:2 }} />
+              {/* Right notch */}
+              <div style={{ position:"absolute", right:-13, width:26, height:26, borderRadius:"50%", background:C.bg, border:`1px solid ${accentMid}`, zIndex:2 }} />
+              {/* Dashed line */}
+              <div style={{ flex:1, margin:"0 16px", borderTop:`2px dashed ${accentMid}` }} />
+              <span style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", fontSize:9, color:C.muted, fontWeight:700, letterSpacing:2, textTransform:"uppercase", background:C.surface2, padding:"0 8px" }}>Tear Here</span>
+            </div>
+
+            {/* Bottom half — QR stub */}
+            <div style={{ background:`linear-gradient(135deg, ${C.surface3} 0%, ${C.surface2} 100%)`, border:`1px solid ${accentMid}`, borderTop:"none", borderRadius:"0 0 20px 20px", padding:"20px 28px 28px", display:"flex", gap:20, alignItems:"center" }}>
+
+              {/* QR Code — SVG grid */}
+              <div style={{ flexShrink:0 }}>
+                <div style={{ background:"#fff", borderRadius:10, padding:10, width:110, height:110, display:"grid", gridTemplateColumns:"repeat(9,1fr)", gap:"1.5px" }}>
+                  {qrCells.map((on, i) => (
+                    <div key={i} style={{ background:on?"#050A14":"transparent", borderRadius:on?1:0 }} />
+                  ))}
+                </div>
+                <div style={{ fontSize:9, color:C.muted, textAlign:"center", marginTop:6, letterSpacing:1 }}>SCAN AT GATE</div>
+              </div>
+
+              {/* Booking info */}
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:10, color:C.muted, textTransform:"uppercase", letterSpacing:1.5, marginBottom:6 }}>Booking Reference</div>
+                <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:22, letterSpacing:3, color:accentColor, marginBottom:12 }}>{ref}</div>
+                <div style={{ fontSize:11, color:C.muted, lineHeight:1.7 }}>
+                  🔒 Valid for 1 entry only<br/>
+                  📱 Show QR or reference at the gate<br/>
+                  ⏰ Doors open 1 hr before event
+                </div>
+                <div style={{ marginTop:10, display:"flex", alignItems:"center", gap:6 }}>
+                  <div style={{ width:6, height:6, borderRadius:"50%", background:C.green, animation:"pulse 2s infinite" }} />
+                  <span style={{ fontSize:10, color:C.green, fontWeight:700 }}>CONFIRMED & VALID</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-            <button className="btn btn-green" style={{ display:"flex", alignItems:"center", gap:6, justifyContent:"center" }} onClick={handleDownload}>{I.download} Download</button>
-            <button className="btn btn-ghost" onClick={() => { setDone(false); setStep(1); setQty(1); setPhone(""); setInfo({name:"",email:"",phone:""}); }}>Buy More</button>
+
+          {/* Action buttons */}
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginTop:20 }}>
+            <button className="btn btn-green" style={{ display:"flex", alignItems:"center", gap:6, justifyContent:"center" }} onClick={handleDownload}>
+              {I.download} Download Ticket
+            </button>
+            <button className="btn btn-ghost" onClick={() => { setDone(false); setStep(1); setQty(1); setPhone(""); setInfo({name:"",email:"",phone:""}); }}>
+              Buy More Tickets
+            </button>
           </div>
-          <button className="btn btn-ghost btn-full" style={{ marginTop:12 }} onClick={() => setPage("home")}>Back to Home</button>
+          <button className="btn btn-ghost btn-full" style={{ marginTop:10 }} onClick={() => setPage("home")}>Back to Home</button>
         </div>
       </div>
     );
