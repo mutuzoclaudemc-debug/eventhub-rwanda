@@ -229,7 +229,22 @@ const NEG_STORE = {
   _notify() { this.listeners.forEach(fn => fn()); },
 };
 
-// Hook to subscribe to the shared store
+// ── ORGANISER ACCOUNT STORE ───────────────────────────────────────
+// Stores registered organiser accounts (in production: a real database)
+const ORG_STORE = {
+  listeners: [],
+  accounts: [
+    { name:"Ireme Cloud Ltd.", email:"organiser@ireme.rw", password:"ireme2026", org:"Ireme Cloud Ltd.", plan:"Professional", joined:"Jan 2026" },
+  ],
+  get()            { return this.accounts; },
+  find(email)      { return this.accounts.find(a => a.email.toLowerCase()===email.toLowerCase()); },
+  add(account)     { this.accounts.push(account); this._notify(); },
+  exists(email)    { return !!this.find(email); },
+  subscribe(fn)    { this.listeners.push(fn); return () => { this.listeners = this.listeners.filter(l=>l!==fn); }; },
+  _notify()        { this.listeners.forEach(fn => fn()); },
+};
+
+// ── STORE HOOKS ───────────────────────────────────────────────────
 function useNegotiations() {
   const [negs, setNegs] = useState(() => NEG_STORE.get());
   useEffect(() => {
@@ -237,6 +252,15 @@ function useNegotiations() {
     return unsub;
   }, []);
   return negs;
+}
+
+function useOrgAccounts() {
+  const [accounts, setAccounts] = useState(() => ORG_STORE.get());
+  useEffect(() => {
+    const unsub = ORG_STORE.subscribe(() => setAccounts([...ORG_STORE.get()]));
+    return unsub;
+  }, []);
+  return accounts;
 }
 
 // Sample financial data
@@ -678,12 +702,14 @@ function Home({ setPage, setSelectedEvent }) {  const hotEvents = EVENTS.filter(
       <section style={{ padding:"60px clamp(20px,5vw,60px)", background:C.surface, borderTop:`1px solid ${C.border}` }}>
         <div style={{ maxWidth:1400, margin:"0 auto", textAlign:"center" }}>
           <div style={{ color:C.muted, fontSize:13, fontWeight:600, letterSpacing:2, textTransform:"uppercase", marginBottom:24 }}>Accepted Payment Methods</div>
-          <div style={{ display:"flex", gap:20, justifyContent:"center", flexWrap:"wrap" }}>
+          <div style={{ display:"flex", gap:16, justifyContent:"center", flexWrap:"wrap" }}>
             {[
-              { label:"MTN MoMo", color:"#FFCC00", textColor:"#000", icon:"📱" },
-              { label:"Airtel Money", color:"#E02020", textColor:"#fff", icon:"📲" },
-              { label:"Visa", color:"#1A237E", textColor:"#fff", icon:"💳" },
-              { label:"Mastercard", color:"#EB001B", textColor:"#fff", icon:"💳" },
+              { label:"MTN MoMo",      color:"#FFCC00", icon:"📱" },
+              { label:"Airtel Money",  color:"#E02020", icon:"📲" },
+              { label:"Visa",          color:"#1A237E", icon:"💳" },
+              { label:"Mastercard",    color:"#EB001B", icon:"💳" },
+              { label:"Bank Transfer", color:"#2979FF", icon:"🏦" },
+              { label:"Cash",          color:"#00C853", icon:"💵" },
             ].map(p => (
               <div key={p.label} style={{ display:"flex", alignItems:"center", gap:8, background:p.color+"22", border:`1px solid ${p.color}44`, borderRadius:10, padding:"10px 18px" }}>
                 <span style={{ fontSize:18 }}>{p.icon}</span>
@@ -1289,12 +1315,14 @@ function Checkout({ event, setPage }) {
               <div className="card fade-in" style={{ padding:"28px 24px" }}>
                 <h2 style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:22, marginBottom:24 }}>Payment Method</h2>
                 {[
-                  { id:"momo",   icon:"📱", label:"MTN Mobile Money",  sub:"Pay with MTN MoMo — instant",    color:C.momo },
-                  { id:"airtel", icon:"📲", label:"Airtel Money",       sub:"Pay with Airtel — instant",       color:C.airtel },
-                  { id:"card",   icon:"💳", label:"Visa / Mastercard",  sub:"Debit or credit card",            color:"#2979FF" },
+                  { id:"momo",     icon:"📱", label:"MTN Mobile Money",  sub:"Pay instantly via MTN MoMo push notification", color:C.momo },
+                  { id:"airtel",   icon:"📲", label:"Airtel Money",       sub:"Pay instantly via Airtel Money",               color:C.airtel },
+                  { id:"card",     icon:"💳", label:"Visa / Mastercard",  sub:"Debit or credit card — secure checkout",       color:"#2979FF" },
+                  { id:"bank",     icon:"🏦", label:"Bank Transfer",      sub:"Transfer directly from your bank account",     color:"#00BCD4" },
+                  { id:"cash",     icon:"💵", label:"Cash at Venue",      sub:"Pay cash on the day at the event gate",        color:C.green },
                 ].map(m => (
-                  <div key={m.id} onClick={() => setMethod(m.id)} style={{ border:`1px solid ${method===m.id?m.color:C.border}`, borderRadius:12, padding:"16px 18px", marginBottom:12, cursor:"pointer", background:method===m.id?m.color+"16":"transparent", transition:"all 0.2s", display:"flex", alignItems:"center", gap:14 }}>
-                    <div style={{ width:44, height:44, borderRadius:10, background:m.color, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, flexShrink:0 }}>{m.icon}</div>
+                  <div key={m.id} onClick={() => setMethod(m.id)} style={{ border:`1px solid ${method===m.id?m.color:C.border}`, borderRadius:12, padding:"14px 16px", marginBottom:10, cursor:"pointer", background:method===m.id?m.color+"16":"transparent", transition:"all 0.2s", display:"flex", alignItems:"center", gap:14 }}>
+                    <div style={{ width:42, height:42, borderRadius:10, background:m.color, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, flexShrink:0 }}>{m.icon}</div>
                     <div style={{ flex:1 }}>
                       <div style={{ fontWeight:700, fontSize:14, marginBottom:2 }}>{m.label}</div>
                       <div style={{ color:C.muted, fontSize:12 }}>{m.sub}</div>
@@ -1305,21 +1333,40 @@ function Checkout({ event, setPage }) {
                   </div>
                 ))}
 
+                {/* Mobile money fields */}
                 {(method==="momo"||method==="airtel") && (
-                  <div style={{ marginTop:16 }}>
+                  <div style={{ marginTop:14 }}>
                     <label>{method==="momo"?"MTN MoMo Number":"Airtel Money Number"}</label>
                     <input placeholder={method==="momo"?"078 XXX XXXX":"073 XXX XXXX"} value={phone} onChange={e => setPhone(e.target.value)} />
                     <div style={{ fontSize:12, color:C.muted, marginTop:6 }}>You'll receive a push notification to confirm the payment.</div>
                   </div>
                 )}
+                {/* Card fields */}
                 {method==="card" && (
-                  <div style={{ marginTop:16, display:"flex", flexDirection:"column", gap:14 }}>
+                  <div style={{ marginTop:14, display:"flex", flexDirection:"column", gap:14 }}>
                     <div><label>Card Number</label><input placeholder="1234 5678 9012 3456" /></div>
                     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
                       <div><label>Expiry Date</label><input placeholder="MM/YY" /></div>
                       <div><label>CVV</label><input placeholder="123" /></div>
                     </div>
                     <div><label>Cardholder Name</label><input placeholder={info.name || "Name on card"} /></div>
+                  </div>
+                )}
+                {/* Bank transfer fields */}
+                {method==="bank" && (
+                  <div style={{ marginTop:14, padding:"14px 16px", background:C.surface2, border:`1px solid ${C.border}`, borderRadius:10, fontSize:13, color:C.muted, lineHeight:1.7 }}>
+                    <div style={{ fontWeight:700, color:C.text, marginBottom:8 }}>Bank Transfer Details</div>
+                    <div>Bank: <strong style={{ color:C.text }}>Bank of Kigali</strong></div>
+                    <div>Account: <strong style={{ color:C.text }}>1234-5678-9012</strong></div>
+                    <div>Name: <strong style={{ color:C.text }}>EventHub Rwanda Ltd.</strong></div>
+                    <div style={{ marginTop:8, color:C.gold }}>⚠️ Use your booking reference as the payment description. Your ticket will be issued once payment is confirmed (1–2 business days).</div>
+                  </div>
+                )}
+                {/* Cash notice */}
+                {method==="cash" && (
+                  <div style={{ marginTop:14, padding:"14px 16px", background:C.greenDim, border:`1px solid ${C.greenMid}`, borderRadius:10, fontSize:13, color:C.muted, lineHeight:1.7 }}>
+                    <div style={{ fontWeight:700, color:C.green, marginBottom:6 }}>💵 Cash at Venue</div>
+                    Your ticket will be reserved. Pay the exact amount at the event gate on the day. Please arrive early — reserved spots are held for 30 minutes after event start.
                   </div>
                 )}
 
@@ -1754,7 +1801,7 @@ function FeeNegotiationOrganiser({ showToast }) {
   const submitRequest = () => {
     if (!form.eventName || !form.requestedRate || !form.reason) { showToast("⚠️ Fill in all required fields."); return; }
     const rate = parseFloat(form.requestedRate);
-    if (isNaN(rate) || rate < 0.1 || rate >= 2.5) { showToast("⚠️ Requested rate must be between 0.1% and 2.4%."); return; }
+    if (isNaN(rate) || rate <= 0) { showToast("⚠️ Enter a valid fee rate greater than 0%."); return; }
     NEG_STORE.add({
       id: Date.now(),
       orgName:       "Ireme Cloud Ltd.",
@@ -1821,9 +1868,9 @@ function FeeNegotiationOrganiser({ showToast }) {
 
       {/* Info banner */}
       <div style={{ background:C.goldDim, border:`1px solid rgba(255,179,0,0.3)`, borderRadius:12, padding:"16px 20px", marginBottom:28, display:"flex", gap:14, alignItems:"flex-start" }}>
-        <span style={{ fontSize:22, flexShrink:0 }}>💡</span>
+        <span style={{ fontSize:22, flexShrink:0 }}>🤝</span>
         <div style={{ fontSize:13, color:C.muted, lineHeight:1.65 }}>
-          <strong style={{ color:C.gold }}>How it works:</strong> The standard EventHub fee is <strong style={{ color:C.text }}>2.5%</strong>. You can request a lower rate for specific events based on your event size, partnership history, or other factors. EventHub may accept, counter-offer, or decline. Accepted rates apply only to the specific event requested.
+          <strong style={{ color:C.gold }}>How it works:</strong> The standard EventHub fee is <strong style={{ color:C.text }}>2.5%</strong>. There are <strong style={{ color:C.text }}>no limits</strong> — propose any rate you think is fair. EventHub can accept, decline, or send a counter-offer. Whatever both parties agree on is the final rate for that event.
         </div>
       </div>
 
@@ -1843,22 +1890,29 @@ function FeeNegotiationOrganiser({ showToast }) {
               <div><label>Event Name *</label><input placeholder="e.g. Kigali Tech Summit 2026" value={form.eventName} onChange={e=>setForm(f=>({...f,eventName:e.target.value}))} /></div>
               <div><label>Expected Gross Revenue (RWF)</label><input type="number" placeholder="e.g. 11250000" value={form.eventGross} onChange={e=>setForm(f=>({...f,eventGross:e.target.value}))} /></div>
 
-              {/* Rate slider */}
+              {/* Rate input — no limits, both parties agree freely */}
               <div>
-                <label>Requested Fee Rate * <span style={{ color:C.green, fontWeight:800 }}>{form.requestedRate || "—"}%</span></label>
-                <input type="range" min="0.5" max="2.4" step="0.1"
-                  value={form.requestedRate || 2.4}
-                  onChange={e=>setForm(f=>({...f,requestedRate:e.target.value}))}
-                  style={{ width:"100%", accentColor:C.green, margin:"10px 0 4px", background:"transparent", cursor:"pointer" }} />
-                <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:C.muted }}>
-                  <span>0.5% (lowest)</span>
-                  <span>2.4% (just below standard)</span>
+                <label>Proposed Fee Rate (%) *
+                  <span style={{ color:C.muted, fontWeight:400, textTransform:"none", letterSpacing:0, fontSize:11, marginLeft:6 }}>
+                    Standard is 2.5% — enter any rate you and EventHub agree on
+                  </span>
+                </label>
+                <div style={{ position:"relative" }}>
+                  <input type="number" min="0.01" step="0.01" placeholder="e.g. 1.5"
+                    value={form.requestedRate}
+                    onChange={e=>setForm(f=>({...f,requestedRate:e.target.value}))}
+                    style={{ paddingRight:36 }} />
+                  <span style={{ position:"absolute", right:14, top:"50%", transform:"translateY(-50%)", color:C.muted, fontSize:14, fontWeight:700 }}>%</span>
                 </div>
-                {form.requestedRate && (
-                  <div style={{ marginTop:10, padding:"12px 14px", background:C.greenDim, border:`1px solid ${C.greenMid}`, borderRadius:8, fontSize:12, color:C.muted }}>
-                    At <strong style={{ color:C.green }}>{form.requestedRate}%</strong> on RWF {(parseInt(form.eventGross)||0).toLocaleString()} gross:{" "}
-                    <strong style={{ color:C.green }}>you keep RWF {Math.round((parseInt(form.eventGross)||0)*(1-parseFloat(form.requestedRate)/100)).toLocaleString()}</strong>{" "}
-                    vs RWF {Math.round((parseInt(form.eventGross)||0)*0.975).toLocaleString()} at standard rate.
+                {form.requestedRate && !isNaN(parseFloat(form.requestedRate)) && parseFloat(form.requestedRate) > 0 && (
+                  <div style={{ marginTop:10, padding:"12px 14px", background: parseFloat(form.requestedRate) < 2.5 ? C.greenDim : parseFloat(form.requestedRate) > 2.5 ? "rgba(124,77,255,0.1)" : C.surface2, border:`1px solid ${parseFloat(form.requestedRate) < 2.5 ? C.greenMid : parseFloat(form.requestedRate) > 2.5 ? "rgba(124,77,255,0.3)" : C.border}`, borderRadius:8, fontSize:12, color:C.muted, lineHeight:1.65 }}>
+                    {parseFloat(form.requestedRate) < 2.5 && <>
+                      📉 <strong style={{ color:C.green }}>{form.requestedRate}%</strong> is below standard — you'd save <strong style={{ color:C.green }}>RWF {Math.round((parseInt(form.eventGross)||0)*(0.025-parseFloat(form.requestedRate)/100)).toLocaleString()}</strong> on this event.
+                    </>}
+                    {parseFloat(form.requestedRate) > 2.5 && <>
+                      📈 <strong style={{ color:"#B39DDB" }}>{form.requestedRate}%</strong> is above standard — EventHub earns <strong style={{ color:"#B39DDB" }}>RWF {Math.round((parseInt(form.eventGross)||0)*(parseFloat(form.requestedRate)/100)).toLocaleString()}</strong>. Use for pre-agreed premium arrangements.
+                    </>}
+                    {parseFloat(form.requestedRate) === 2.5 && <>Standard rate of 2.5% — no change from default.</>}
                   </div>
                 )}
               </div>
@@ -2023,7 +2077,7 @@ function FeeNegotiationAdmin({ showToast }) {
 
   const sendCounter = (neg) => {
     const rate = parseFloat(counterRate);
-    if (isNaN(rate) || rate <= 0 || rate >= 2.5) { showToast("⚠️ Counter rate must be between 0.1% and 2.4%"); return; }
+    if (isNaN(rate) || rate <= 0) { showToast("⚠️ Enter a valid rate greater than 0%."); return; }
     if (!counterNote.trim()) { showToast("⚠️ Add a note explaining your counter-offer."); return; }
     NEG_STORE.update(neg.id, {
       status:      "countered",
@@ -2132,7 +2186,7 @@ function FeeNegotiationAdmin({ showToast }) {
                   <div style={{ display:"grid", gridTemplateColumns:"1fr 2fr", gap:10, marginBottom:10 }}>
                     <div>
                       <label>Counter Rate (%)</label>
-                      <input type="number" step="0.1" min="0.5" max="2.4" placeholder="e.g. 2.0" value={counterRate} onChange={e=>setCounterRate(e.target.value)} />
+                      <input type="number" step="0.01" min="0" placeholder="e.g. 2.0" value={counterRate} onChange={e=>setCounterRate(e.target.value)} />
                     </div>
                     <div>
                       <label>Counter-offer Note</label>
@@ -2269,7 +2323,7 @@ function SettingsPasswordForm({ onSave }) {
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
-function Dashboard() {
+function Dashboard({ account, onLogout }) {
   const [tab, setTab] = useState("overview");
   const [toast, setToast] = useState("");
   const [events, setEvents] = useState([EVENTS[0], EVENTS[1], EVENTS[5]]);
@@ -2355,8 +2409,9 @@ function Dashboard() {
       <div className="dash-sidebar" style={{ width:240, background:C.surface, borderRight:`1px solid ${C.border}`, minHeight:"calc(100vh - 64px)", position:"sticky", top:64, flexShrink:0 }}>
         <div style={{ padding:"24px 20px 20px", borderBottom:`1px solid ${C.border}` }}>
           <div style={{ fontSize:11, color:C.muted, fontWeight:700, letterSpacing:2, textTransform:"uppercase", marginBottom:6 }}>Organizer</div>
-          <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15 }}>Ireme Cloud Ltd.</div>
-          <span className="badge badge-green" style={{ marginTop:6, fontSize:10 }}>Professional Plan</span>
+          <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:15 }}>{account?.org || account?.name || "Ireme Cloud Ltd."}</div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:2 }}>{account?.email || ""}</div>
+          <span className="badge badge-green" style={{ marginTop:8, fontSize:10 }}>{account?.plan || "Professional"} Plan</span>
         </div>
         <div style={{ padding:"12px 10px" }}>
           {navItems.map(item => (
@@ -2777,20 +2832,20 @@ function Dashboard() {
   );
 }
 
-// ── LOGIN SCREEN ─────────────────────────────────────────────────
+// ── LOGIN + REGISTER SCREEN ───────────────────────────────────────
 function LoginScreen({ role, onLogin, onBack }) {
-  const [email, setEmail] = useState("");
-  const [pass, setPass]   = useState("");
-  const [err, setErr]     = useState("");
+  const [mode, setMode]       = useState("login");
+  const isAdmin               = role === "admin";
+  const accentColor           = isAdmin ? "#7C4DFF" : C.green;
+  const [email, setEmail]     = useState("");
+  const [pass, setPass]       = useState("");
+  const [err, setErr]         = useState("");
   const [loading, setLoading] = useState(false);
+  const [reg, setReg]         = useState({ name:"", org:"", email:"", pass:"", confirm:"" });
+  const [regErr, setRegErr]   = useState("");
+  const [regOk, setRegOk]     = useState(false);
 
-  const isAdmin    = role === "admin";
-  const accentColor = isAdmin ? "#7C4DFF" : C.green;
-
-  // Demo credentials
-  const DEMO = isAdmin
-    ? { email:"admin@eventhub.rw",   password:"admin2026" }
-    : { email:"organiser@ireme.rw",  password:"ireme2026" };
+  const ADMIN = { email:"admin@eventhub.rw", password:"admin2026" };
 
   const handleLogin = () => {
     setErr("");
@@ -2798,82 +2853,133 @@ function LoginScreen({ role, onLogin, onBack }) {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      if (email.trim() === DEMO.email && pass === DEMO.password) {
-        onLogin();
+      if (isAdmin) {
+        if (email.trim() === ADMIN.email && pass === ADMIN.password) onLogin({ email, name:"Admin", isAdmin:true });
+        else setErr("Invalid email or password. Please try again.");
       } else {
-        setErr(`Invalid credentials. Demo: ${DEMO.email} / ${DEMO.password}`);
+        const account = ORG_STORE.find(email.trim());
+        if (account && account.password === pass) onLogin(account);
+        else setErr("Invalid email or password. Please try again.");
       }
     }, 900);
   };
 
+  const handleRegister = () => {
+    setRegErr("");
+    if (!reg.name || !reg.org || !reg.email || !reg.pass || !reg.confirm) { setRegErr("Please fill in all fields."); return; }
+    if (!/\S+@\S+\.\S+/.test(reg.email)) { setRegErr("Enter a valid email address."); return; }
+    if (reg.pass.length < 6) { setRegErr("Password must be at least 6 characters."); return; }
+    if (reg.pass !== reg.confirm) { setRegErr("Passwords don't match."); return; }
+    if (ORG_STORE.exists(reg.email)) { setRegErr("An account with this email already exists. Please sign in."); return; }
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      ORG_STORE.add({ name:reg.name, org:reg.org, email:reg.email.toLowerCase().trim(), password:reg.pass, plan:"Starter", joined:new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) });
+      setRegOk(true);
+    }, 1000);
+  };
+
   return (
     <div style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", padding:"20px", position:"relative", overflow:"hidden" }}>
-      {/* BG */}
-      <div style={{ position:"absolute", inset:0, background: isAdmin
-        ? "radial-gradient(ellipse at 30% 50%, rgba(124,77,255,0.15) 0%, transparent 60%), radial-gradient(ellipse at 70% 20%, rgba(224,64,251,0.08) 0%, transparent 50%)"
-        : "radial-gradient(ellipse at 30% 50%, rgba(0,200,83,0.12) 0%, transparent 60%), radial-gradient(ellipse at 70% 20%, rgba(255,179,0,0.06) 0%, transparent 50%)",
-        pointerEvents:"none" }} />
+      <div style={{ position:"absolute", inset:0, background: isAdmin ? "radial-gradient(ellipse at 30% 50%, rgba(124,77,255,0.15) 0%, transparent 60%)" : "radial-gradient(ellipse at 30% 50%, rgba(0,200,83,0.12) 0%, transparent 60%)", pointerEvents:"none" }} />
       <div style={{ position:"absolute", inset:0, backgroundImage:`linear-gradient(${C.border} 1px,transparent 1px),linear-gradient(90deg,${C.border} 1px,transparent 1px)`, backgroundSize:"48px 48px", opacity:0.3, pointerEvents:"none" }} />
 
-      <div style={{ width:"100%", maxWidth:440, position:"relative", zIndex:1 }}>
-        {/* Back button */}
+      <div style={{ width:"100%", maxWidth:460, position:"relative", zIndex:1 }}>
         <button onClick={onBack} style={{ display:"flex", alignItems:"center", gap:6, background:"none", border:"none", color:C.muted, cursor:"pointer", fontSize:13, fontFamily:"DM Sans,sans-serif", marginBottom:28, padding:0 }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
           Back to home
         </button>
 
-        <div className="card" style={{ padding:"40px 36px", border:`1px solid ${isAdmin?"rgba(124,77,255,0.3)":C.border2}` }}>
-          {/* Logo + role badge */}
-          <div style={{ textAlign:"center", marginBottom:32 }}>
-            <div style={{ width:56, height:56, background: isAdmin ? "linear-gradient(135deg,#7C4DFF,#E040FB)" : `linear-gradient(135deg,${C.green},#00E676)`, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, margin:"0 auto 14px", boxShadow:`0 8px 24px ${accentColor}44` }}>
+        <div className="card" style={{ padding:"36px 32px", border:`1px solid ${isAdmin?"rgba(124,77,255,0.3)":C.border2}` }}>
+          {/* Logo */}
+          <div style={{ textAlign:"center", marginBottom:24 }}>
+            <div style={{ width:54, height:54, background: isAdmin ? "linear-gradient(135deg,#7C4DFF,#E040FB)" : `linear-gradient(135deg,${C.green},#00E676)`, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, margin:"0 auto 12px", boxShadow:`0 8px 24px ${accentColor}44` }}>
               {isAdmin ? "🛡️" : "🎪"}
             </div>
-            <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:22, marginBottom:4 }}>
-              {isAdmin ? "EventHub Admin" : "Organiser Portal"}
+            <div style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:22, marginBottom:3 }}>
+              {isAdmin ? "EventHub Admin" : mode==="register" ? "Create Your Account" : "Organiser Portal"}
             </div>
             <div style={{ color:C.muted, fontSize:13 }}>
-              {isAdmin ? "Platform management & analytics" : "Create and manage your events"}
+              {isAdmin ? "Platform management & analytics" : mode==="register" ? "Join EventHub Rwanda as an event organiser" : "Sign in to manage your events"}
             </div>
           </div>
 
-          {/* Demo hint */}
-          <div style={{ background: isAdmin?"rgba(124,77,255,0.08)":C.greenDim, border:`1px solid ${isAdmin?"rgba(124,77,255,0.25)":C.greenMid}`, borderRadius:8, padding:"10px 14px", marginBottom:24, fontSize:12, color:C.muted, lineHeight:1.6 }}>
-            <span style={{ color:accentColor, fontWeight:700 }}>Demo login:</span><br/>
-            {DEMO.email} / {DEMO.password}
-          </div>
-
-          {/* Form */}
-          <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
-            <div>
-              <label>Email Address</label>
-              <input type="email" placeholder={DEMO.email} value={email} onChange={e => setEmail(e.target.value)}
-                onKeyDown={e => e.key==="Enter" && handleLogin()} style={{ borderColor: err ? C.red : undefined }} />
+          {/* Tab toggle — organiser only */}
+          {!isAdmin && (
+            <div style={{ display:"flex", background:C.surface2, borderRadius:10, padding:4, marginBottom:24 }}>
+              {[["login","Sign In"],["register","Create Account"]].map(([m,label]) => (
+                <button key={m} onClick={() => { setMode(m); setErr(""); setRegErr(""); setRegOk(false); }}
+                  style={{ flex:1, padding:"9px", borderRadius:8, border:"none", fontFamily:"DM Sans,sans-serif", fontWeight:600, fontSize:13, cursor:"pointer", transition:"all 0.2s",
+                    background: mode===m ? accentColor : "transparent", color: mode===m ? "#000" : C.muted }}>
+                  {label}
+                </button>
+              ))}
             </div>
-            <div>
-              <label>Password</label>
-              <input type="password" placeholder="••••••••" value={pass} onChange={e => setPass(e.target.value)}
-                onKeyDown={e => e.key==="Enter" && handleLogin()} style={{ borderColor: err ? C.red : undefined }} />
-            </div>
+          )}
 
-            {err && (
-              <div style={{ background:"rgba(255,61,87,0.1)", border:"1px solid rgba(255,61,87,0.3)", borderRadius:8, padding:"10px 14px", fontSize:12, color:C.red }}>
-                {err}
+          {/* ── REGISTER ── */}
+          {!isAdmin && mode==="register" && (
+            regOk ? (
+              <div style={{ textAlign:"center", padding:"16px 0" }}>
+                <div style={{ fontSize:52, marginBottom:14 }}>🎉</div>
+                <h3 style={{ fontFamily:"Syne,sans-serif", fontWeight:800, fontSize:20, marginBottom:8 }}>Account Created!</h3>
+                <p style={{ color:C.muted, fontSize:14, lineHeight:1.65, marginBottom:24 }}>
+                  Welcome, <strong style={{ color:C.text }}>{reg.name}</strong>! You can now sign in with your credentials.
+                </p>
+                <button className="btn btn-green btn-full" onClick={() => { setMode("login"); setEmail(reg.email); setRegOk(false); }}>Sign In Now →</button>
               </div>
-            )}
+            ) : (
+              <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+                  <div><label>Full Name *</label><input placeholder="Jean Paul Mutabazi" value={reg.name} onChange={e=>setReg(r=>({...r,name:e.target.value}))} /></div>
+                  <div><label>Organisation *</label><input placeholder="Company name" value={reg.org} onChange={e=>setReg(r=>({...r,org:e.target.value}))} /></div>
+                </div>
+                <div><label>Email Address *</label><input type="email" placeholder="you@company.rw" value={reg.email} onChange={e=>setReg(r=>({...r,email:e.target.value}))} /></div>
+                <div>
+                  <label>Password * <span style={{ color:C.muted, fontWeight:400, textTransform:"none", letterSpacing:0, fontSize:11 }}>min. 6 characters</span></label>
+                  <input type="password" placeholder="Choose a strong password" value={reg.pass} onChange={e=>setReg(r=>({...r,pass:e.target.value}))} />
+                  {reg.pass && (
+                    <div style={{ marginTop:6 }}>
+                      <div style={{ height:3, borderRadius:2, background:C.surface3, overflow:"hidden" }}>
+                        <div style={{ height:"100%", borderRadius:2, transition:"all 0.3s",
+                          width: reg.pass.length < 6?"25%":reg.pass.length < 10?"60%":"100%",
+                          background: reg.pass.length < 6?C.red:reg.pass.length < 10?C.gold:C.green }} />
+                      </div>
+                      <div style={{ fontSize:10, color:C.muted, marginTop:3 }}>{reg.pass.length<6?"Too short":reg.pass.length<10?"Good":"Strong ✓"}</div>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label>Confirm Password *</label>
+                  <input type="password" placeholder="Repeat your password" value={reg.confirm} onChange={e=>setReg(r=>({...r,confirm:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&handleRegister()} style={{ borderColor:reg.confirm&&reg.pass!==reg.confirm?C.red:undefined }} />
+                  {reg.confirm && reg.pass!==reg.confirm && <div style={{ fontSize:11, color:C.red, marginTop:4 }}>Passwords don't match</div>}
+                </div>
+                {regErr && <div style={{ background:"rgba(255,61,87,0.1)", border:"1px solid rgba(255,61,87,0.3)", borderRadius:8, padding:"10px 14px", fontSize:12, color:C.red }}>{regErr}</div>}
+                <button onClick={handleRegister} disabled={loading}
+                  style={{ background:`linear-gradient(135deg,${C.green},#00E676)`, color:"#000", border:"none", borderRadius:8, padding:"14px", fontFamily:"DM Sans,sans-serif", fontWeight:700, fontSize:15, cursor:"pointer", marginTop:4, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+                  {loading ? <><span style={{ width:16,height:16,border:"2px solid rgba(0,0,0,0.2)",borderTopColor:"#000",borderRadius:"50%",display:"inline-block",animation:"spin 0.7s linear infinite" }} />Creating...</> : "Create Account →"}
+                </button>
+                <div style={{ textAlign:"center", fontSize:11, color:C.muted }}>Your account starts on the <strong style={{ color:C.text }}>Starter plan</strong> — free to use.</div>
+              </div>
+            )
+          )}
 
-            <button
-              onClick={handleLogin}
-              disabled={loading}
-              style={{ background: isAdmin?"linear-gradient(135deg,#7C4DFF,#E040FB)":`linear-gradient(135deg,${C.green},#00E676)`, color: isAdmin?"#fff":"#000", border:"none", borderRadius:8, padding:"14px", fontFamily:"DM Sans,sans-serif", fontWeight:700, fontSize:15, cursor:"pointer", marginTop:4, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
-              {loading
-                ? <><span style={{ width:16,height:16,border:"2px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",borderRadius:"50%",display:"inline-block",animation:"spin 0.7s linear infinite" }} /> Signing in...</>
-                : `Sign in as ${isAdmin?"Admin":"Organiser"} →`}
-            </button>
-          </div>
+          {/* ── LOGIN ── */}
+          {(isAdmin || mode==="login") && !regOk && (
+            <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+              <div><label>Email Address</label><input type="email" placeholder="Enter your email" value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==="Enter"&&handleLogin()} style={{ borderColor:err?C.red:undefined }} /></div>
+              <div><label>Password</label><input type="password" placeholder="••••••••" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==="Enter"&&handleLogin()} style={{ borderColor:err?C.red:undefined }} /></div>
+              {err && <div style={{ background:"rgba(255,61,87,0.1)", border:"1px solid rgba(255,61,87,0.3)", borderRadius:8, padding:"10px 14px", fontSize:12, color:C.red }}>{err}</div>}
+              <button onClick={handleLogin} disabled={loading}
+                style={{ background:isAdmin?"linear-gradient(135deg,#7C4DFF,#E040FB)":`linear-gradient(135deg,${C.green},#00E676)`, color:isAdmin?"#fff":"#000", border:"none", borderRadius:8, padding:"14px", fontFamily:"DM Sans,sans-serif", fontWeight:700, fontSize:15, cursor:"pointer", marginTop:4, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+                {loading ? <><span style={{ width:16,height:16,border:`2px solid ${isAdmin?"rgba(255,255,255,0.3)":"rgba(0,0,0,0.2)"}`,borderTopColor:isAdmin?"#fff":"#000",borderRadius:"50%",display:"inline-block",animation:"spin 0.7s linear infinite" }} />Signing in...</> : "Sign In →"}
+              </button>
+            </div>
+          )}
         </div>
 
         <div style={{ textAlign:"center", marginTop:16, fontSize:12, color:C.muted }}>
-          {isAdmin ? "Restricted access — EventHub staff only" : "Need an account? Contact EventHub to get started."}
+          {isAdmin ? "Restricted access — EventHub staff only" : mode==="login" ? "New here? Switch to Create Account above." : "Already registered? Switch to Sign In above."}
         </div>
       </div>
     </div>
@@ -3419,13 +3525,12 @@ function AdminDashboard({ onLogout }) {
   );
 }
 
-// ── ROOT ──────────────────────────────────────────────────────────
 export default function App() {
-  // "portal" = which top-level screen: "role-select" | "public" | "organiser-login" | "admin-login" | "organiser" | "admin"
-  const [portal, setPortal]             = useState("role-select");
-  const [page, setPage]                 = useState("home");
+  const [portal, setPortal]               = useState("role-select");
+  const [page, setPage]                   = useState("home");
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [searchOpen, setSearchOpen]     = useState(false);
+  const [searchOpen, setSearchOpen]       = useState(false);
+  const [orgAccount, setOrgAccount]       = useState(null);
 
   useEffect(() => { window.scrollTo({ top:0, behavior:"smooth" }); }, [page, portal]);
 
@@ -3435,25 +3540,20 @@ export default function App() {
     if (role === "admin")     setPortal("admin-login");
   };
 
-  // Public-facing site nav wrapper — adds a small "Switch Portal" button
   const PublicWrapper = ({ children }) => (
     <>
-      <div style={{ position:"fixed", bottom: 72, right:16, zIndex:800 }}>
-        <button onClick={() => setPortal("role-select")} className="btn btn-ghost btn-sm" style={{ fontSize:11, borderColor:C.border2 }}>
-          ⇄ Switch Portal
-        </button>
+      <div style={{ position:"fixed", bottom:72, right:16, zIndex:800 }}>
+        <button onClick={() => setPortal("role-select")} className="btn btn-ghost btn-sm" style={{ fontSize:11, borderColor:C.border2 }}>⇄ Switch Portal</button>
       </div>
       {children}
     </>
   );
 
-  if (portal === "role-select") return (
-    <div><style>{G}</style><RoleSelect onSelect={handleRoleSelect} /></div>
-  );
+  if (portal === "role-select") return <div><style>{G}</style><RoleSelect onSelect={handleRoleSelect} /></div>;
 
   if (portal === "organiser-login") return (
     <div><style>{G}</style>
-      <LoginScreen role="organiser" onLogin={() => setPortal("organiser")} onBack={() => setPortal("role-select")} />
+      <LoginScreen role="organiser" onLogin={account => { setOrgAccount(account); setPortal("organiser"); }} onBack={() => setPortal("role-select")} />
     </div>
   );
 
@@ -3469,7 +3569,6 @@ export default function App() {
     </div>
   );
 
-  // PUBLIC + ORGANISER portal (shared public site + organiser dashboard)
   return (
     <div>
       <style>{G}</style>
@@ -3482,7 +3581,7 @@ export default function App() {
         {page==="venues"       && <VenuesPage />}
         {page==="checkout"     && <Checkout event={selectedEvent} setPage={setPage} />}
         {page==="tickets"      && <Checkout event={selectedEvent} setPage={setPage} />}
-        {page==="dashboard"    && portal==="organiser" && <Dashboard />}
+        {page==="dashboard"    && portal==="organiser" && <Dashboard account={orgAccount} onLogout={() => { setOrgAccount(null); setPortal("role-select"); }} />}
         {page==="dashboard"    && portal!=="organiser" && <Home setPage={setPage} setSelectedEvent={setSelectedEvent} />}
       </PublicWrapper>
     </div>
