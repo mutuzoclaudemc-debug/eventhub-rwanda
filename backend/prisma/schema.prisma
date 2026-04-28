@@ -1,0 +1,306 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ATTENDEE
+  ORGANISER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum TicketStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  CHECKED_IN
+  REFUNDED
+}
+
+enum PaymentMethod {
+  MTN_MOMO
+  AIRTEL_MONEY
+  CARD
+  BANK_TRANSFER
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum NegotiationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COUNTERED
+  ORGANISER_REVIEW
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum OrgPlan {
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String            @unique
+  password         String
+  name             String
+  phone            String?
+  role             Role              @default(ATTENDEE)
+  avatar           String?
+  isVerified       Boolean           @default(false)
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  organiserProfile OrganiserProfile?
+  tickets          Ticket[]
+  refreshTokens    RefreshToken[]
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("refresh_tokens")
+}
+
+model OrganiserProfile {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  orgName        String
+  description    String?
+  website        String?
+  logo           String?
+  plan           OrgPlan       @default(STARTER)
+  feeRate        Float         @default(0.025)
+  isApproved     Boolean       @default(false)
+  isSuspended    Boolean       @default(false)
+  payoutMethod   PaymentMethod @default(MTN_MOMO)
+  payoutNumber   String?
+  followersCount Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events         Event[]
+  negotiations   Negotiation[]
+  payouts        Payout[]
+  @@map("organiser_profiles")
+}
+
+model Event {
+  id           String      @id @default(cuid())
+  organiserId  String
+  title        String
+  slug         String      @unique
+  description  String
+  category     String
+  date         DateTime
+  endDate      DateTime?
+  venue        String
+  city         String      @default("Kigali")
+  address      String?
+  image        String?
+  color        String?
+  status       EventStatus @default(DRAFT)
+  isHot        Boolean     @default(false)
+  capacity     Int
+  soldCount    Int         @default(0)
+  tags         String[]
+  pricingModel String      @default("PAID")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  organiser   OrganiserProfile @relation(fields: [organiserId], references: [id])
+  ticketTiers TicketTier[]
+  tickets     Ticket[]
+  negotiation Negotiation?
+  @@map("events")
+}
+
+model TicketTier {
+  id          String   @id @default(cuid())
+  eventId     String
+  name        String
+  price       Int
+  capacity    Int
+  sold        Int      @default(0)
+  description String?
+  perks       String[]
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+  @@map("ticket_tiers")
+}
+
+model Ticket {
+  id          String       @id @default(cuid())
+  reference   String       @unique
+  eventId     String
+  tierId      String
+  userId      String?
+  guestName   String?
+  guestEmail  String?
+  guestPhone  String?
+  quantity    Int          @default(1)
+  unitPrice   Int
+  totalAmount Int
+  ehFee       Int
+  netAmount   Int
+  feeRate     Float
+  section     String?
+  row         String?
+  seatNumber  String?
+  gate        String?
+  status      TicketStatus @default(PENDING)
+  checkedInAt DateTime?
+  qrCode      String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  event   Event      @relation(fields: [eventId], references: [id])
+  tier    TicketTier @relation(fields: [tierId], references: [id])
+  user    User?      @relation(fields: [userId], references: [id])
+  payment Payment?
+  @@map("tickets")
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  ticketId       String        @unique
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  amount         Int
+  currency       String        @default("RWF")
+  provider       String?
+  providerRef    String?
+  idempotencyKey String        @unique @default(cuid())
+  phone          String?
+  metadata       Json?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  ticket Ticket @relation(fields: [ticketId], references: [id])
+  @@map("payments")
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  organiserId String
+  eventId     String?
+  grossAmount Int
+  feeAmount   Int
+  netAmount   Int
+  method      PaymentMethod
+  status      PayoutStatus @default(PENDING)
+  providerRef String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+  organiser OrganiserProfile @relation(fields: [organiserId], references: [id])
+  @@map("payouts")
+}
+
+model Negotiation {
+  id            String            @id @default(cuid())
+  organiserId   String
+  eventId       String?           @unique
+  eventName     String
+  eventGross    Int?
+  currentRate   Float             @default(0.025)
+  requestedRate Float
+  agreedRate    Float?
+  status        NegotiationStatus @default(PENDING)
+  counterRate   Float?
+  counterNote   String?
+  reason        String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  organiser OrganiserProfile     @relation(fields: [organiserId], references: [id])
+  event     Event?               @relation(fields: [eventId], references: [id])
+  messages  NegotiationMessage[]
+  @@map("negotiations")
+}
+
+model NegotiationMessage {
+  id            String   @id @default(cuid())
+  negotiationId String
+  from          String
+  text          String
+  createdAt     DateTime @default(now())
+  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+  @@map("negotiation_messages")
+}
+
+model Venue {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  location    String
+  city        String   @default("Kigali")
+  capacity    Int
+  pricePerDay Int
+  rating      Float    @default(0)
+  reviewCount Int      @default(0)
+  image       String?
+  tags        String[]
+  amenities   String[]
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  enquiries VenueEnquiry[]
+  @@map("venues")
+}
+
+model VenueEnquiry {
+  id        String   @id @default(cuid())
+  venueId   String
+  name      String
+  org       String?
+  email     String
+  phone     String?
+  date      DateTime
+  eventType String
+  guests    Int
+  message   String?
+  createdAt DateTime @default(now())
+  venue Venue @relation(fields: [venueId], references: [id])
+  @@map("venue_enquiries")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  ip        String?
+  createdAt DateTime @default(now())
+  @@map("audit_logs")
+}
