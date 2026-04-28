@@ -1,0 +1,22 @@
+{
+  "name": "eventhub-rwanda",
+  "version": "1.0.0",
+  "description": "Rwanda's premier event discovery, ticketing, and management platform",
+  "private": true,
+  "scripts": {
+    "install:all":   "npm install --prefix backend && npm install --prefix frontend",
+    "dev:backend":   "npm run dev --prefix backend",
+    "dev:frontend":  "npm run dev --prefix frontend",
+    "build":         "npm run build --prefix frontend",
+    "db:seed":       "npm run db:seed --prefix backend",
+    "db:push":       "npm run db:push --prefix backend",
+    "db:studio":     "npm run db:studio --prefix backend"
+  },
+  "keywords": ["rwanda", "events", "ticketing", "kigali", "momo"],
+  "author": "Ireme Cloud Ltd. <contact@iremecloud.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mutuzoclaudemc-debug/eventhub-rwanda.git"
+  }
+}
